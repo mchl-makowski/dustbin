@@ -8,7 +8,7 @@ parameters:
   - name: targets
     displayName: Environment and its Azure Resource Manager service connection
     type: object
-    # wizard.sh fills these in; or override them in the "Run pipeline" panel.
+    # wizard.sh tells you what to put here; or override them in the "Run pipeline" panel.
     default:
       - environment: 'dev'
         serviceConnection: 'REPLACE_WITH_DEV_SERVICE_CONNECTION'
