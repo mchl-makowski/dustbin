@@ -1,0 +1,45 @@
+# Manual check: can each Azure DevOps environment's service connection sign in to Azure?
+# Runs `az account show` once per environment. Deploys nothing.
+
+trigger: none
+pr: none
+
+parameters:
+  - name: targets
+    displayName: Environment and its Azure Resource Manager service connection
+    type: object
+    # wizard.sh tells you what to put here; or override them in the "Run pipeline" panel.
+    default:
+      - environment: 'dev'
+        serviceConnection: 'REPLACE_WITH_DEV_SERVICE_CONNECTION'
+      - environment: 'prod'
+        serviceConnection: 'REPLACE_WITH_PROD_SERVICE_CONNECTION'
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+  - ${{ each target in parameters.targets }}:
+      - stage: auth_${{ replace(target.environment, '-', '_') }}
+        displayName: Azure auth · ${{ target.environment }}
+        # Independent stages, so one failing connection doesn't hide the other's result.
+        dependsOn: []
+        jobs:
+          # A deployment job, so the environment's approvals and checks apply as in a real deploy.
+          - deployment: az_account_show
+            displayName: az account show
+            environment: ${{ target.environment }}
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                    - task: AzureCLI@2
+                      displayName: Sign in and show account
+                      inputs:
+                        azureSubscription: ${{ target.serviceConnection }}
+                        scriptType: bash
+                        scriptLocation: inlineScript
+                        inlineScript: |
+                          az account show \
+                            --query "{subscription:name, subscriptionId:id, tenantId:tenantId, signedInAs:user.name}" \
+                            --output table
